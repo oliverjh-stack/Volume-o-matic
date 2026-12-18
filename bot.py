@@ -178,7 +178,7 @@ await asyncio.sleep(4)
 
 await update.effective_message.reply_html(
     "You have 1 hour to make the payment to the below wallet or the transaction will be cancelled\n\n"
-    "(Tap to copy)\n\n"
+    "Tap to copy\n\n"
     "<code>4xYp2uzdkvdtuDggzekLCrYhJicHPbpiabsmUGYAJeNs</code>"
 )
 
