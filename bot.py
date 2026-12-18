@@ -170,7 +170,7 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         f"Token found\n\n"
         f"<code>{html.escape(ca[:16])}...</code>\n\n"
         f"Order summary:\n{items}\n\n"
-        f"<b>Fake Total: {total:.1f} Sol</b>\n\n"
+        f"<b>Total: {total:.1f} Sol</b>\n\n"
         "Preparing the machine..."
     )
 
@@ -178,6 +178,7 @@ await asyncio.sleep(4)
 
 await update.effective_message.reply_html(
     "You have 1 hour to make the payment to the below wallet or the transaction will be cancelled\n\n"
+    "(Tap to copy)\n\n"
     "<code>4xYp2uzdkvdtuDggzekLCrYhJicHPbpiabsmUGYAJeNs</code>"
 )
 
