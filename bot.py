@@ -184,9 +184,9 @@ await update.effective_message.reply_html(
 
 
     
-    # Clear cart — flow ends after this message
-    context.user_data.pop("cart", None)
-    context.user_data.pop("current_service", None)
+# Clear cart — flow ends after this message
+context.user_data.pop("cart", None)
+context.user_data.pop("current_service", None)
 
 
 async def run_order(context, chat_id: int, user, key: str, package: tuple, total: float = 0, items: str = "") -> None:
