@@ -171,7 +171,7 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         f"<code>{html.escape(ca[:16])}...</code>\n\n"
         f"Order summary:\n{items}\n\n"
         f"<b>Total: {total:.1f} Sol</b>\n\n"
-        "Preparing the machine..."
+        "Preparing..."
     )
 
     await asyncio.sleep(4)
