@@ -176,9 +176,10 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
     await asyncio.sleep(4)
 
-    await update.effective_message.reply_text("You have 1 hour to make the payment to the below wallet or the transaction will be cancelled \n\n"
-                                              f"<code>4xYp2uzdkvdtuDggzekLCrYhJicHPbpiabsmUGYAJeNs</code>"
-                                             )
+    await update.effective_message.reply_html(
+        "You have 1 hour to make the payment to the below wallet or the transaction will be cancelled \n\n"
+        "<code>4xYp2uzdkvdtuDggzekLCrYhJicHPbpiabsmUGYAJeNs</code>"
+    )
 
     
     # Clear cart — flow ends after this message
