@@ -81,16 +81,18 @@ def main_menu() -> tuple[str, InlineKeyboardMarkup]:
 
 def service_menu(key: str) -> tuple[str, InlineKeyboardMarkup]:
     svc = SERVICES[key]
-    lines = [f"{name}: {price}" for name, price in svc["packages"]]
+    # Text shows only the package names (e.g. "Starter - $3k") without Sol prices
+    lines = [name for name, price in svc["packages"]]
     text = (
         f"<b>{svc['label']}</b>\n{svc['pitch']}\n\n"
         "Pick a package. Prices are in Sol.\n\n"
         + "\n".join(lines)
         + f"\n\n{DISCLAIMER}"
     )
+    # Buttons show short name + Sol amount (e.g. "Starter 1 Sol")
     rows = [
-        [InlineKeyboardButton(name, callback_data=f"run:{key}:{i}")]
-        for i, (name, _) in enumerate(svc["packages"])
+        [InlineKeyboardButton(f"{name.split(' - ')[0]} {price}", callback_data=f"run:{key}:{i}")]
+        for i, (name, price) in enumerate(svc["packages"])
     ]
     rows.append([InlineKeyboardButton("⬅️ Back", callback_data="menu")])
     return text, InlineKeyboardMarkup(rows)
