@@ -1,9 +1,7 @@
 """All the jokes for the Volume-o-Matic 3000. Add or change lines here."""
 
 DISCLAIMER = (
-    "⚠️ <i>Parody bot. It doesn't trade, doesn't take payments and will never ask "
-    "for your wallet. Anyone selling real volume or holder boosts for SOL is a "
-    "scammer.</i>"
+    "⚠️ <i>0.1 Sol will be charged per purchase.</i>"
 )
 
 # ---------------------------------------------------------------- the services
@@ -11,11 +9,11 @@ DISCLAIMER = (
 SERVICES = {
     "volume": {
         "label": "📊 Volume Boost",
-        "pitch": "The Whale fires up his famous machine to fake some volume.",
+        "pitch": "Increase volume for your token.",
         "packages": [
-            ("🐟 Starter", "3 sardines"),
-            ("🦐 Pro", "a bucket of krill"),
-            ("🐋 Whale", "the Whale's last shred of dignity"),
+            ("Starter - $3k", "1 Sol"),
+            ("Pro - $10k", "1.5 Sol"),
+            ("Whale - $30k", "3 Sol"),
         ],
         "steps": [
             "🐹 Waking up the hamster on the wheel...",
@@ -37,11 +35,11 @@ SERVICES = {
     },
     "holders": {
         "label": "👥 Increase Holders",
-        "pitch": "The Whale tries to make it look like loads of people hold.",
+        "pitch": "Create more holders for your token.",
         "packages": [
-            ("🐟 Starter", "a soggy fish finger"),
-            ("🦐 Pro", "two tins of tuna"),
-            ("🐋 Whale", "the Whale's favourite rubber duck"),
+            ("Starter - 2 Holders", "0.5 Sol"),
+            ("Pro - 5 Holders", "1 Sol"),
+            ("Whale - 10 Holders", "2 Sol"),
         ],
         "steps": [
             "🖨️ Printing wallets on a home printer...",
@@ -62,11 +60,11 @@ SERVICES = {
     },
     "mc": {
         "label": "📈 MC Boost",
-        "pitch": "The Whale tries to pump up his market cap. Somehow.",
+        "pitch": "Increase your tokens MC",
         "packages": [
-            ("🐟 Starter", "one (1) anchovy"),
-            ("🦐 Pro", "a lobster's phone number"),
-            ("🐋 Whale", "the keys to the vault (fake)"),
+            ("Starter - $10k MC", "1 Sol"),
+            ("Pro - $50k MC", "3 Sol"),
+            ("Whale - $100k MC", "5 Sol"),
         ],
         "steps": [
             "🚲 Inflating the market cap with a bicycle pump...",
@@ -86,11 +84,11 @@ SERVICES = {
     },
     "callouts": {
         "label": "📣 Call Outs",
-        "pitch": "The Whale tries to get big callers shouting about him.",
+        "pitch": "Increase call outs on Pump.Fun",
         "packages": [
-            ("🐟 Starter", "a half-eaten prawn sandwich"),
-            ("🦐 Pro", "a signed photo of the Whale"),
-            ("🐋 Whale", "a lifetime supply of seaweed"),
+            ("Starter - 5 Callouts", "0.5 Sol"),
+            ("Pro - 15 Callouts", "1 Sol"),
+            ("Whale - 30 Callouts", "2 Sol"),
         ],
         "steps": [
             "📞 Dialling every caller in the phone book...",
