@@ -60,7 +60,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
 def service_command(key: str):
     async def handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-        context.user_data.pop("cart", None)
+        # Keep existing cart if user is mid-flow; only clear on fresh /start
         context.user_data.pop("awaiting_ca", None)
         context.user_data["current_service"] = key
         text, markup = service_menu(key)
@@ -74,7 +74,7 @@ async def on_button(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await query.answer()
 
     if data == "menu" or data.startswith("svc:"):
-        context.user_data.pop("cart", None)
+        # Do NOT clear the cart when navigating menus during multi-select
         context.user_data.pop("awaiting_ca", None)
         key = data.split(":", 1)[1] if data.startswith("svc:") else None
         if key is not None and key not in SERVICES:
@@ -95,23 +95,32 @@ async def on_button(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         except (ValueError, KeyError, IndexError):
             return
 
-        # Add to cart
+        # Add to cart (can mix any of the 4 services)
         cart = context.user_data.setdefault("cart", [])
         sol = parse_sol(package[1])
-        cart.append({"service": key, "name": package[0], "price_str": package[1], "sol": sol})
+        service_label = SERVICES[key]["label"]
+        cart.append({
+            "service": key,
+            "service_label": service_label,
+            "name": package[0],
+            "price_str": package[1],
+            "sol": sol,
+        })
         context.user_data["current_service"] = key
 
         total = cart_total(cart)
-        items = "\n".join(f"• {item['name']} ({item['price_str']})" for item in cart)
+        items = "\n".join(
+            f"• {item['service_label']}: {item['name']} ({item['price_str']})" for item in cart
+        )
         text = (
-            f"Added <b>{package[0]}</b>\n\n"
+            f"Added <b>{package[0]}</b> ({service_label})\n\n"
             f"Current selection:\n{items}\n\n"
             f"<b>Running total: {total:.1f} Sol</b>\n\n"
             "Would you like to add another package?"
         )
         markup = InlineKeyboardMarkup([
             [
-                InlineKeyboardButton("Yes", callback_data=f"addmore:{key}"),
+                InlineKeyboardButton("Yes", callback_data="addmore"),
                 InlineKeyboardButton("No", callback_data="askca"),
             ]
         ])
@@ -121,11 +130,9 @@ async def on_button(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
             log.info("Edit skipped: %s", exc)
         return
 
-    if data.startswith("addmore:"):
-        key = data.split(":", 1)[1]
-        if key not in SERVICES:
-            return
-        text, markup = service_menu(key)
+    if data == "addmore":
+        # Return to the main menu so they can pick any of the 4 services
+        text, markup = main_menu()
         try:
             await query.edit_message_text(text, parse_mode="HTML", reply_markup=markup)
         except TelegramError as exc:
@@ -154,7 +161,9 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         return
 
     total = cart_total(cart)
-    items = "\n".join(f"• {item['name']} ({item['price_str']})" for item in cart)
+    items = "\n".join(
+        f"• {item['service_label']}: {item['name']} ({item['price_str']})" for item in cart
+    )
     key = context.user_data.get("current_service", cart[0]["service"])
 
     # Joke token found
@@ -166,8 +175,8 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         "Preparing the machine..."
     )
 
-    # Run the funny failure using the first package / service
-    package = (cart[0]["name"], cart[0]["price_str"])
+    # Run the funny failure using the last service (or first)
+    package = (cart[-1]["name"], cart[-1]["price_str"])
     await run_order(context, update.effective_chat.id, update.effective_user, key, package, total=total, items=items)
 
     # Clear cart
@@ -179,7 +188,7 @@ async def run_order(context, chat_id: int, user, key: str, package: tuple, total
     svc = SERVICES[key]
     name = html.escape(user.first_name or user.username or "A crew member")
     header = (
-        f"🐋 <b>{name}</b> ordered <b>{svc['label']}</b>\n"
+        f"🐋 <b>{name}</b> ordered a mix of services\n"
         f"{items}\n"
         f"Fictional total: {total:.1f} Sol\n\n"
         if items else
