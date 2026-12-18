@@ -174,19 +174,19 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         "Preparing the machine..."
     )
 
-await asyncio.sleep(4)
+    await asyncio.sleep(4)
 
-await update.effective_message.reply_html(
-    "You have 1 hour to make the payment to the below wallet or the transaction will be cancelled\n\n"
-    "Tap to copy\n\n"
-    "<code>4xYp2uzdkvdtuDggzekLCrYhJicHPbpiabsmUGYAJeNs</code>"
-)
+    await update.effective_message.reply_html(
+        "You have 1 hour to make the payment to the below wallet or the transaction will be cancelled\n\n"
+        "Tap to copy\n\n"
+        "<code>4xYp2uzdkvdtuDggzekLCrYhJicHPbpiabsmUGYAJeNs</code>"
+    )
 
 
     
-# Clear cart — flow ends after this message
-context.user_data.pop("cart", None)
-context.user_data.pop("current_service", None)
+    # Clear cart — flow ends after this message
+    context.user_data.pop("cart", None)
+    context.user_data.pop("current_service", None)
 
 
 async def run_order(context, chat_id: int, user, key: str, package: tuple, total: float = 0, items: str = "") -> None:
