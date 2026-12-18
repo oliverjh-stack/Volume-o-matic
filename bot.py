@@ -168,10 +168,10 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
     # Joke token found
     await update.effective_message.reply_html(
-        f"Token found! 🐋\n\n"
-        f"The Whale squinted at <code>{html.escape(ca[:16])}...</code> and nodded sagely.\n\n"
+        f"Token found\n\n"
+        f"<code>{html.escape(ca[:16])}...</code>\n\n"
         f"Order summary:\n{items}\n\n"
-        f"<b>Fictional total: {total:.1f} Sol</b>\n\n"
+        f"<b>Fake Total: {total:.1f} Sol</b>\n\n"
         "Preparing the machine..."
     )
 
@@ -186,7 +186,7 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
 async def run_order(context, chat_id: int, user, key: str, package: tuple, total: float = 0, items: str = "") -> None:
     svc = SERVICES[key]
-    name = html.escape(user.first_name or user.username or "A crew member")
+    name = html.escape(user.first_name or user.username or "You have")
     header = (
         f"🐋 <b>{name}</b> ordered a mix of services\n"
         f"{items}\n"
