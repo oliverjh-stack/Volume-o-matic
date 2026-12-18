@@ -66,9 +66,9 @@ def progress_bar(pct: int) -> str:
 
 def main_menu() -> tuple[str, InlineKeyboardMarkup]:
     text = (
-        "🐋 <b>The Whale's Volume-o-Matic 3000</b>\n\n"
-        "The Whale is trying everything to make his vault look rich. "
-        "None of it works. Pick a service and watch him fail.\n\n"
+        "🐋 <b>Boost Your Token</b>\n\n"
+        "Choose an option below to get started. "
+        "We charge a 0.1 Sol fee on every purchase. Everything else is used on your token.\n\n"
         f"{DISCLAIMER}"
     )
     keys = list(SERVICES)
@@ -84,7 +84,7 @@ def service_menu(key: str) -> tuple[str, InlineKeyboardMarkup]:
     lines = [f"{name}: {price}" for name, price in svc["packages"]]
     text = (
         f"<b>{svc['label']}</b>\n{svc['pitch']}\n\n"
-        "Pick a package. Prices are in fish because none of this is real.\n\n"
+        "Pick a package. Prices are in Sol.\n\n"
         + "\n".join(lines)
         + f"\n\n{DISCLAIMER}"
     )
