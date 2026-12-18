@@ -15,13 +15,15 @@ import random
 
 from core import cooldown_left, main_menu, progress_bar, service_menu, store
 from jokes import JACKPOT, SERVICES
-from telegram import BotCommand, Update
+from telegram import BotCommand, InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.error import TelegramError
 from telegram.ext import (
     Application,
     CallbackQueryHandler,
     CommandHandler,
     ContextTypes,
+    MessageHandler,
+    filters,
 )
 
 logging.basicConfig(
@@ -32,16 +34,35 @@ log = logging.getLogger("volume-o-matic")
 
 STEP_DELAY = float(os.environ.get("STEP_DELAY", "1.2"))  # seconds between progress edits
 
+
+def parse_sol(price_str: str) -> float:
+    """Extract the numeric Sol amount from strings like '1 Sol' or '1.5 Sol'."""
+    try:
+        return float(price_str.split()[0])
+    except (ValueError, IndexError):
+        return 0.0
+
+
+def cart_total(cart: list) -> float:
+    return sum(item["sol"] for item in cart)
+
+
 # ---------------------------------------------------------------- handlers
 
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    context.user_data.pop("cart", None)
+    context.user_data.pop("awaiting_ca", None)
+    context.user_data.pop("current_service", None)
     text, markup = main_menu()
     await update.effective_message.reply_html(text, reply_markup=markup)
 
 
 def service_command(key: str):
     async def handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+        context.user_data.pop("cart", None)
+        context.user_data.pop("awaiting_ca", None)
+        context.user_data["current_service"] = key
         text, markup = service_menu(key)
         await update.effective_message.reply_html(text, reply_markup=markup)
     return handler
@@ -50,16 +71,20 @@ def service_command(key: str):
 async def on_button(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     query = update.callback_query
     data = query.data or ""
+    await query.answer()
 
     if data == "menu" or data.startswith("svc:"):
-        await query.answer()
+        context.user_data.pop("cart", None)
+        context.user_data.pop("awaiting_ca", None)
         key = data.split(":", 1)[1] if data.startswith("svc:") else None
         if key is not None and key not in SERVICES:
             return
+        if key:
+            context.user_data["current_service"] = key
         text, markup = service_menu(key) if key else main_menu()
         try:
             await query.edit_message_text(text, parse_mode="HTML", reply_markup=markup)
-        except TelegramError as exc:  # e.g. "message is not modified"
+        except TelegramError as exc:
             log.info("Menu edit skipped: %s", exc)
         return
 
@@ -68,24 +93,96 @@ async def on_button(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
             _, key, idx = data.split(":")
             package = SERVICES[key]["packages"][int(idx)]
         except (ValueError, KeyError, IndexError):
-            await query.answer()
             return
-        chat = update.effective_chat
-        wait = cooldown_left(chat.id, query.from_user.id)
-        if wait:
-            await query.answer(f"The Whale is still recovering. Try again in {wait}s.")
-            return
-        await query.answer("Order placed. The Whale is on it. Sort of.")
-        await run_order(context, chat.id, query.from_user, key, package)
+
+        # Add to cart
+        cart = context.user_data.setdefault("cart", [])
+        sol = parse_sol(package[1])
+        cart.append({"service": key, "name": package[0], "price_str": package[1], "sol": sol})
+        context.user_data["current_service"] = key
+
+        total = cart_total(cart)
+        items = "\n".join(f"• {item['name']} ({item['price_str']})" for item in cart)
+        text = (
+            f"Added <b>{package[0]}</b>\n\n"
+            f"Current selection:\n{items}\n\n"
+            f"<b>Running total: {total:.1f} Sol</b>\n\n"
+            "Would you like to add another package?"
+        )
+        markup = InlineKeyboardMarkup([
+            [
+                InlineKeyboardButton("Yes", callback_data=f"addmore:{key}"),
+                InlineKeyboardButton("No", callback_data="askca"),
+            ]
+        ])
+        try:
+            await query.edit_message_text(text, parse_mode="HTML", reply_markup=markup)
+        except TelegramError as exc:
+            log.info("Edit skipped: %s", exc)
         return
 
-    await query.answer()
+    if data.startswith("addmore:"):
+        key = data.split(":", 1)[1]
+        if key not in SERVICES:
+            return
+        text, markup = service_menu(key)
+        try:
+            await query.edit_message_text(text, parse_mode="HTML", reply_markup=markup)
+        except TelegramError as exc:
+            log.info("Menu edit skipped: %s", exc)
+        return
+
+    if data == "askca":
+        context.user_data["awaiting_ca"] = True
+        text = "Please send the token contract address (CA)."
+        try:
+            await query.edit_message_text(text, parse_mode="HTML")
+        except TelegramError as exc:
+            log.info("Edit skipped: %s", exc)
+        return
 
 
-async def run_order(context, chat_id: int, user, key: str, package: tuple) -> None:
+async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not context.user_data.get("awaiting_ca"):
+        return
+
+    context.user_data["awaiting_ca"] = False
+    ca = update.effective_message.text.strip()
+    cart = context.user_data.get("cart", [])
+    if not cart:
+        await update.effective_message.reply_text("No packages selected. Use /start to begin.")
+        return
+
+    total = cart_total(cart)
+    items = "\n".join(f"• {item['name']} ({item['price_str']})" for item in cart)
+    key = context.user_data.get("current_service", cart[0]["service"])
+
+    # Joke token found
+    await update.effective_message.reply_html(
+        f"Token found! 🐋\n\n"
+        f"The Whale squinted at <code>{html.escape(ca[:16])}...</code> and nodded sagely.\n\n"
+        f"Order summary:\n{items}\n\n"
+        f"<b>Fictional total: {total:.1f} Sol</b>\n\n"
+        "Preparing the machine..."
+    )
+
+    # Run the funny failure using the first package / service
+    package = (cart[0]["name"], cart[0]["price_str"])
+    await run_order(context, update.effective_chat.id, update.effective_user, key, package, total=total, items=items)
+
+    # Clear cart
+    context.user_data.pop("cart", None)
+    context.user_data.pop("current_service", None)
+
+
+async def run_order(context, chat_id: int, user, key: str, package: tuple, total: float = 0, items: str = "") -> None:
     svc = SERVICES[key]
     name = html.escape(user.first_name or user.username or "A crew member")
     header = (
+        f"🐋 <b>{name}</b> ordered <b>{svc['label']}</b>\n"
+        f"{items}\n"
+        f"Fictional total: {total:.1f} Sol\n\n"
+        if items else
         f"🐋 <b>{name}</b> ordered <b>{svc['label']}</b> "
         f"({package[0]} package, paid in {package[1]})\n\n"
     )
@@ -99,13 +196,13 @@ async def run_order(context, chat_id: int, user, key: str, package: tuple) -> No
         await asyncio.sleep(STEP_DELAY)
         try:
             await sent.edit_text(header + f"{step}\n{progress_bar(pct)}", parse_mode="HTML")
-        except TelegramError as exc:  # message deleted, rate limited, etc.
+        except TelegramError as exc:
             log.info("Edit skipped: %s", exc)
 
     await asyncio.sleep(STEP_DELAY)
-    total = store.add_fail(chat_id, key)
+    total_fails = store.add_fail(chat_id, key)
     ending = JACKPOT if random.random() < 0.02 else random.choice(svc["fails"])
-    final = header + f"{ending}\n\n<i>Failed Whale orders in this chat: {total:,}</i>"
+    final = header + f"{ending}\n\n<i>Failed Whale orders in this chat: {total_fails:,}</i>"
     try:
         await sent.edit_text(final, parse_mode="HTML")
     except TelegramError:
@@ -135,6 +232,7 @@ def build_app(token: str) -> Application:
     app.add_handler(CommandHandler("mc", service_command("mc")))
     app.add_handler(CommandHandler("callouts", service_command("callouts")))
     app.add_handler(CallbackQueryHandler(on_button, block=False))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_text))
     return app
 
 
