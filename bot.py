@@ -164,9 +164,8 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     items = "\n".join(
         f"• {item['service_label']}: {item['name']} ({item['price_str']})" for item in cart
     )
-    key = context.user_data.get("current_service", cart[0]["service"])
 
-    # Joke token found
+    # Joke token found — ends here
     await update.effective_message.reply_html(
         f"Token found\n\n"
         f"<code>{html.escape(ca[:16])}...</code>\n\n"
@@ -175,11 +174,7 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         "Preparing the machine..."
     )
 
-    # Run the funny failure using the last service (or first)
-    package = (cart[-1]["name"], cart[-1]["price_str"])
-    await run_order(context, update.effective_chat.id, update.effective_user, key, package, total=total, items=items)
-
-    # Clear cart
+    # Clear cart — flow ends after this message
     context.user_data.pop("cart", None)
     context.user_data.pop("current_service", None)
 
